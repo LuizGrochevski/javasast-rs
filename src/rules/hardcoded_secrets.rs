@@ -1,0 +1,39 @@
+use regex::Regex;
+use super::{Finding, Severity};
+
+/// Flags string-literal assignments to common secret-shaped variable names
+/// (password, secret, apiKey, token) and a couple of well-known key formats
+/// (AWS access keys). Heuristic and text-based — flags candidates for
+/// manual review, not a guaranteed leak.
+pub fn check(file: &str, content: &str) -> Vec<Finding> {
+    let assign_pattern = Regex::new(
+        r#"(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?key|token)\s*=\s*"[^"]{4,}""#
+    ).unwrap();
+    let aws_key = Regex::new(r"AKIA[0-9A-Z]{16}").unwrap();
+
+    let mut findings = Vec::new();
+
+    for (i, line) in content.lines().enumerate() {
+        if assign_pattern.is_match(line) {
+            findings.push(Finding {
+                file: file.to_string(),
+                line: i + 1,
+                rule: "hardcoded_secret".into(),
+                severity: Severity::High,
+                message: "Possible hardcoded secret/credential — move to environment variables or a secrets manager".into(),
+                snippet: line.trim().to_string(),
+            });
+        } else if aws_key.is_match(line) {
+            findings.push(Finding {
+                file: file.to_string(),
+                line: i + 1,
+                rule: "hardcoded_secret".into(),
+                severity: Severity::High,
+                message: "Possible hardcoded AWS access key".into(),
+                snippet: line.trim().to_string(),
+            });
+        }
+    }
+
+    findings
+}
