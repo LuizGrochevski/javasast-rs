@@ -26,3 +26,30 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
 
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_concatenated_file_path() {
+        let code = r#"File f = new File("/uploads/" + userFileName);"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Medium);
+    }
+
+    #[test]
+    fn flags_concatenated_paths_get() {
+        let code = r#"Path p = Paths.get("/data/" + userFileName);"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+    }
+
+    #[test]
+    fn does_not_flag_literal_path() {
+        let code = r#"File f = new File("/etc/config.properties");"#;
+        let findings = check("Test.java", code);
+        assert!(findings.is_empty());
+    }
+}

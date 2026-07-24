@@ -37,3 +37,30 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
 
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_hardcoded_password() {
+        let code = r#"private String password = "SuperSecret123";"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::High);
+    }
+
+    #[test]
+    fn flags_aws_key() {
+        let code = "String key = \"AKIAABCDEFGHIJKLMNOP\";";
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+    }
+
+    #[test]
+    fn does_not_flag_env_var_usage() {
+        let code = r#"String password = System.getenv("DB_PASSWORD");"#;
+        let findings = check("Test.java", code);
+        assert!(findings.is_empty());
+    }
+}

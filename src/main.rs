@@ -1,11 +1,13 @@
 use clap::Parser;
 use anyhow::Result;
+use rayon::prelude::*;
 
 mod scanner;
 mod rules;
 mod report;
+mod baseline;
 
-use rules::Severity;
+use rules::{Severity, Finding};
 
 #[derive(Parser)]
 #[command(name = "javasast-rs", about = "Minimal static analysis tool for Java source code")]
@@ -14,8 +16,8 @@ struct Cli {
     #[arg(short, long)]
     path: String,
 
-    /// Additional export format: json or markdown
-    #[arg(long, value_parser = ["json", "markdown"])]
+    /// Additional export format: json, markdown, or sarif
+    #[arg(long, value_parser = ["json", "markdown", "sarif"])]
     output: Option<String>,
 
     /// File path to write the exported report to (required if --output is set)
@@ -31,6 +33,14 @@ struct Cli {
     /// severity is present. Useful for CI pipelines. One of: low, medium, high
     #[arg(long, value_parser = ["low", "medium", "high"])]
     fail_on: Option<String>,
+
+    /// Write the current findings to a baseline file and exit.
+    #[arg(long)]
+    save_baseline: Option<String>,
+
+    /// Compare findings against a baseline file and only report NEW findings.
+    #[arg(long)]
+    baseline: Option<String>,
 }
 
 fn severity_from_str(s: &str) -> Severity {
@@ -47,21 +57,59 @@ fn main() -> Result<()> {
     let files = scanner::collect_java_files(&cli.path, &cli.exclude)?;
     println!("Scanning {} Java file(s)...", files.len());
 
-    let mut all_findings = Vec::new();
-    for file in &files {
-        let content = std::fs::read_to_string(file)?;
-        all_findings.extend(rules::run_all(file, &content));
+    // Each file is read and scanned independently, so this parallelizes
+    // cleanly across threads via rayon — a meaningful win on large
+    // codebases with hundreds/thousands of files, since regex matching
+    // per file is the dominant cost. Results are sorted afterward since
+    // parallel completion order isn't deterministic run-to-run.
+    let mut all_findings: Vec<Finding> = files
+        .par_iter()
+        .filter_map(|file| std::fs::read_to_string(file).ok().map(|content| (file, content)))
+        .flat_map(|(file, content)| rules::run_all(file, &content))
+        .collect();
+
+    all_findings.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
+
+    if let Some(save_path) = cli.save_baseline {
+        baseline::save(&all_findings, &save_path)?;
+        println!(
+            "Baseline saved to {} ({} findings marked as known)",
+            save_path,
+            all_findings.len()
+        );
+        return Ok(());
+    }
+
+    let mut known_count = 0;
+    if let Some(baseline_path) = &cli.baseline {
+        let baseline_set = baseline::load(baseline_path)?;
+        let (new_findings, known) = baseline::split_new(all_findings, &baseline_set);
+        all_findings = new_findings;
+        known_count = known;
     }
 
     report::print_terminal(&all_findings);
 
+    if known_count > 0 {
+        println!(
+            "({} additional finding(s) suppressed — already present in baseline {})",
+            known_count,
+            cli.baseline.as_deref().unwrap_or("")
+        );
+    }
+
     if let Some(format) = cli.output {
         let out_path = cli.out_file.clone().unwrap_or_else(|| {
-            if format == "json" { "report.json".to_string() } else { "report.md".to_string() }
+            match format.as_str() {
+                "json" => "report.json".to_string(),
+                "sarif" => "report.sarif".to_string(),
+                _ => "report.md".to_string(),
+            }
         });
 
         let content = match format.as_str() {
             "json" => report::to_json(&all_findings)?,
+            "sarif" => report::to_sarif(&all_findings)?,
             "markdown" => report::to_markdown(&all_findings, &cli.path),
             _ => unreachable!(),
         };

@@ -45,3 +45,30 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
 
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_md5() {
+        let code = r#"MessageDigest md = MessageDigest.getInstance("MD5");"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Medium);
+    }
+
+    #[test]
+    fn flags_des_ecb() {
+        let code = r#"Cipher cipher = Cipher.getInstance("DES/ECB/PKCS5Padding");"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 2); // DES + ECB both fire
+    }
+
+    #[test]
+    fn does_not_flag_sha256() {
+        let code = r#"MessageDigest md = MessageDigest.getInstance("SHA-256");"#;
+        let findings = check("Test.java", code);
+        assert!(findings.is_empty());
+    }
+}

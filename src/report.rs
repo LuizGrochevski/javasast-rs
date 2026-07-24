@@ -76,3 +76,62 @@ pub fn to_markdown(findings: &[Finding], scanned_path: &str) -> String {
 
     md
 }
+
+/// Renders findings as a SARIF 2.1.0 document — the standard format
+/// consumed by GitHub Code Scanning, Semgrep, CodeQL, and most CI
+/// security dashboards. Severity maps to SARIF's level: High -> error,
+/// Medium -> warning, Low -> note.
+pub fn to_sarif(findings: &[Finding]) -> Result<String> {
+    use serde_json::json;
+    use std::collections::BTreeSet;
+
+    fn level_for(sev: &Severity) -> &'static str {
+        match sev {
+            Severity::High => "error",
+            Severity::Medium => "warning",
+            Severity::Low => "note",
+        }
+    }
+
+    // Collect the unique set of rule IDs seen, so the SARIF "rules"
+    // catalog only lists rules that actually produced a finding.
+    let rule_ids: BTreeSet<&str> = findings.iter().map(|f| f.rule.as_str()).collect();
+    let rules: Vec<_> = rule_ids.iter().map(|id| {
+        json!({
+            "id": id,
+            "shortDescription": { "text": id.replace('_', " ") }
+        })
+    }).collect();
+
+    let results: Vec<_> = findings.iter().map(|f| {
+        json!({
+            "ruleId": f.rule,
+            "level": level_for(&f.severity),
+            "message": { "text": f.message },
+            "locations": [{
+                "physicalLocation": {
+                    "artifactLocation": { "uri": f.file },
+                    "region": { "startLine": f.line }
+                }
+            }]
+        })
+    }).collect();
+
+    let sarif = json!({
+        "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {
+                "driver": {
+                    "name": "javasast-rs",
+                    "informationUri": "https://github.com/LuizGrochevski/javasast-rs",
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "rules": rules
+                }
+            },
+            "results": results
+        }]
+    });
+
+    Ok(serde_json::to_string_pretty(&sarif)?)
+}

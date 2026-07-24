@@ -39,3 +39,26 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
 
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_unhardened_factory() {
+        let code = "DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();";
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::High);
+    }
+
+    #[test]
+    fn does_not_flag_hardened_factory() {
+        let code = r#"
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        "#;
+        let findings = check("Test.java", code);
+        assert!(findings.is_empty());
+    }
+}

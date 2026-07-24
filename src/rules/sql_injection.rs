@@ -35,3 +35,31 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
 
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_concatenated_query() {
+        let code = r#"ResultSet rs = stmt.executeQuery("SELECT * FROM users WHERE name = '" + userInput + "'");"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::High);
+    }
+
+    #[test]
+    fn flags_create_statement_as_medium() {
+        let code = "Statement stmt = conn.createStatement();";
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Medium);
+    }
+
+    #[test]
+    fn does_not_flag_prepared_statement() {
+        let code = r#"PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE name = ?");"#;
+        let findings = check("Test.java", code);
+        assert!(findings.is_empty());
+    }
+}

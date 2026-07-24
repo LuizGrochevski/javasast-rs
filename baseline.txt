@@ -1,0 +1,22 @@
+/data/data/com.termux/files/home/test-vuln/com/example/TrustAllTls.javadisabled_tls_verificationpublic boolean verify(String hostname, SSLSession session) {
+/data/data/com.termux/files/home/test-vuln/com/example/TrustAllTls.javadisabled_tls_verificationpublic void checkClientTrusted(X509Certificate[] chain, String authType) {
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javacommand_injectionRuntime.getRuntime().exec("ls -la");
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javacommand_injectionRuntime.getRuntime().exec("ping -c 1 " + userHost);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javacommand_injectionRuntime.getRuntime().exec(cmd);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javahardcoded_secretprivate String apiKey = "sk_live_abcdef1234567890";
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javahardcoded_secretprivate String password = "SuperSecret123";
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javainsecure_deserializationObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(data));
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javainsecure_deserializationreturn ois.readObject();
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javainsecure_randomRandom random = new Random();
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javapath_traversalreturn Paths.get("/data/" + userFileName);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javapath_traversalreturn new File("/uploads/" + userFileName);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javapermissive_cors@CrossOrigin(origins = "*")
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javasensitive_data_logginglog.info("Login attempt for user " + username + " with password " + password);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javasql_injectionResultSet rs = stmt.executeQuery("SELECT * FROM users WHERE name = '" + userInput + "'");
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javasql_injectionStatement stmt = conn.createStatement();
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javassrfURL url = new URL(avatarUrl);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javassrfURL url = new URL(base + path);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javassrfreturn restTemplate.getForObject(serviceUrl, String.class);
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javaweak_cryptoCipher cipher = Cipher.getInstance("DES/ECB/PKCS5Padding");
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javaweak_cryptoMessageDigest md = MessageDigest.getInstance("MD5");
+/data/data/com.termux/files/home/test-vuln/com/example/VulnerableCode.javaxxeDocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();

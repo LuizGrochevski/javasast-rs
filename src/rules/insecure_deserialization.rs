@@ -36,3 +36,30 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
 
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_object_input_stream() {
+        let code = "ObjectInputStream ois = new ObjectInputStream(in);";
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::High);
+    }
+
+    #[test]
+    fn flags_xml_decoder() {
+        let code = "XMLDecoder decoder = new XMLDecoder(in);";
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+    }
+
+    #[test]
+    fn does_not_flag_json_parsing() {
+        let code = "ObjectMapper mapper = new ObjectMapper();";
+        let findings = check("Test.java", code);
+        assert!(findings.is_empty());
+    }
+}

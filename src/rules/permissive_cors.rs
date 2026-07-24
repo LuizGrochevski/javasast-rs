@@ -29,3 +29,30 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
 
     findings
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_wildcard_cross_origin() {
+        let code = r#"@CrossOrigin(origins = "*")"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].severity, Severity::Medium);
+    }
+
+    #[test]
+    fn flags_wildcard_allowed_origins() {
+        let code = r#"registry.addMapping("/**").allowedOrigins("*");"#;
+        let findings = check("Test.java", code);
+        assert_eq!(findings.len(), 1);
+    }
+
+    #[test]
+    fn does_not_flag_specific_origin() {
+        let code = r#"@CrossOrigin(origins = "https://example.com")"#;
+        let findings = check("Test.java", code);
+        assert!(findings.is_empty());
+    }
+}

@@ -5,6 +5,11 @@ mod weak_crypto;
 mod path_traversal;
 mod xxe;
 mod permissive_cors;
+mod command_injection;
+mod insecure_random;
+mod disabled_tls_verification;
+mod sensitive_data_logging;
+mod ssrf;
 
 use serde::Serialize;
 use std::path::Path;
@@ -37,9 +42,12 @@ pub fn run_all(file: &Path, content: &str) -> Vec<Finding> {
     findings.extend(path_traversal::check(&file_str, content));
     findings.extend(xxe::check(&file_str, content));
     findings.extend(permissive_cors::check(&file_str, content));
+    findings.extend(command_injection::check(&file_str, content));
+    findings.extend(insecure_random::check(&file_str, content));
+    findings.extend(disabled_tls_verification::check(&file_str, content));
+    findings.extend(sensitive_data_logging::check(&file_str, content));
+    findings.extend(ssrf::check(&file_str, content));
 
-    // Inline suppression: any line ending in "javasast-ignore" (as a
-    // trailing comment) silences findings reported for that exact line.
     findings.retain(|f| !f.snippet.contains("javasast-ignore"));
 
     findings
