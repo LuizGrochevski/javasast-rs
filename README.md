@@ -23,7 +23,7 @@ Faz parte da mesma família de projetos de segurança que o **[Sentinel-RS](http
 - 📊 Exportação de relatórios em **JSON, Markdown e SARIF 2.1.0** (compatível com GitHub Code Scanning, Semgrep, CodeQL), além do terminal colorido
 - 📌 **Modo baseline** — grava os achados atuais como "conhecidos" e só alerta sobre novos findings dali pra frente, essencial pra adotar em código legado sem gerar ruído
 - 🧪 **35 testes automatizados** cobrindo caso positivo e negativo de cada regra
-- 🔌 **[Plugin Maven](https://github.com/LuizGrochevski/javasast-maven-plugin)** — roda o scan como parte do build e falha se achar algo grave
+- 🔌 **[Plugin Maven](https://github.com/LuizGrochevski/javasast-maven-plugin)** e **[Plugin Gradle](https://github.com/LuizGrochevski/javasast-gradle-plugin)** — rodam o scan como parte do build e falham se acharem algo grave
 
 ---
 
@@ -170,9 +170,9 @@ Scanning 3 Java file(s)...
 - [x] Modo baseline (`--save-baseline`/`--baseline`)
 - [x] Paralelização do scan com `rayon`
 - [x] [Plugin Maven](https://github.com/LuizGrochevski/javasast-maven-plugin)
+- [x] [Plugin Gradle](https://github.com/LuizGrochevski/javasast-gradle-plugin)
 
 **Próximos passos**
-- [ ] Plugin Gradle
 
 ---
 
