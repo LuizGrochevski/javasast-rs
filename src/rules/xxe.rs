@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// File-level check (not line-by-line): Java's default XML parsers
 /// (DocumentBuilderFactory, SAXParserFactory, XMLInputFactory,

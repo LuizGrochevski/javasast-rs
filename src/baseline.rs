@@ -1,6 +1,6 @@
-use anyhow::{Result, Context};
-use std::collections::HashSet;
 use crate::rules::Finding;
+use anyhow::{Context, Result};
+use std::collections::HashSet;
 
 /// Fingerprints a finding by file + rule + snippet, deliberately leaving
 /// out the line number. Line numbers shift every time someone edits

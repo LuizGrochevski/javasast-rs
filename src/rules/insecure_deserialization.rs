@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags use of Java's native deserialization (ObjectInputStream/readObject)
 /// and XMLDecoder — both are classic gadgets for insecure deserialization

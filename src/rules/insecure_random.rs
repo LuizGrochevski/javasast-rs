@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags java.util.Random instantiation. java.util.Random is a
 /// predictable, seeded PRNG — fine for games/simulations, but insecure
@@ -10,9 +10,9 @@ use super::{Finding, Severity};
 /// `new Random()` isn't inherently wrong — it depends on what it's used for.
 pub fn check(file: &str, content: &str) -> Vec<Finding> {
     let new_random = Regex::new(r"new\s+Random\s*\(").unwrap();
-    let security_context = Regex::new(
-        r"(?i)(token|password|passwd|secret|session|otp|key|salt|nonce|credential)"
-    ).unwrap();
+    let security_context =
+        Regex::new(r"(?i)(token|password|passwd|secret|session|otp|key|salt|nonce|credential)")
+            .unwrap();
 
     let mut findings = Vec::new();
     let lines: Vec<&str> = content.lines().collect();

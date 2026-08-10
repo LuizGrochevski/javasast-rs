@@ -1,15 +1,15 @@
-mod sql_injection;
+mod command_injection;
+mod disabled_tls_verification;
 mod hardcoded_secrets;
 mod insecure_deserialization;
-mod weak_crypto;
-mod path_traversal;
-mod xxe;
-mod permissive_cors;
-mod command_injection;
 mod insecure_random;
-mod disabled_tls_verification;
+mod path_traversal;
+mod permissive_cors;
 mod sensitive_data_logging;
+mod sql_injection;
 mod ssrf;
+mod weak_crypto;
+mod xxe;
 
 use serde::Serialize;
 use std::path::Path;

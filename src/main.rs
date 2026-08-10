@@ -1,16 +1,19 @@
-use clap::Parser;
 use anyhow::Result;
+use clap::Parser;
 use rayon::prelude::*;
 
-mod scanner;
-mod rules;
-mod report;
 mod baseline;
+mod report;
+mod rules;
+mod scanner;
 
-use rules::{Severity, Finding};
+use rules::{Finding, Severity};
 
 #[derive(Parser)]
-#[command(name = "javasast-rs", about = "Minimal static analysis tool for Java source code")]
+#[command(
+    name = "javasast-rs",
+    about = "Minimal static analysis tool for Java source code"
+)]
 struct Cli {
     /// Path to a .java file or a directory to scan recursively
     #[arg(short, long)]
@@ -64,7 +67,11 @@ fn main() -> Result<()> {
     // parallel completion order isn't deterministic run-to-run.
     let mut all_findings: Vec<Finding> = files
         .par_iter()
-        .filter_map(|file| std::fs::read_to_string(file).ok().map(|content| (file, content)))
+        .filter_map(|file| {
+            std::fs::read_to_string(file)
+                .ok()
+                .map(|content| (file, content))
+        })
         .flat_map(|(file, content)| rules::run_all(file, &content))
         .collect();
 
@@ -99,13 +106,14 @@ fn main() -> Result<()> {
     }
 
     if let Some(format) = cli.output {
-        let out_path = cli.out_file.clone().unwrap_or_else(|| {
-            match format.as_str() {
+        let out_path = cli
+            .out_file
+            .clone()
+            .unwrap_or_else(|| match format.as_str() {
                 "json" => "report.json".to_string(),
                 "sarif" => "report.sarif".to_string(),
                 _ => "report.md".to_string(),
-            }
-        });
+            });
 
         let content = match format.as_str() {
             "json" => report::to_json(&all_findings)?,

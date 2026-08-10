@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags Runtime.exec()/ProcessBuilder calls where the command/args look
 /// like they're built via string concatenation — a classic OS command

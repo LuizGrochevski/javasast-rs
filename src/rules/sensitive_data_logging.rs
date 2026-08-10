@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags logging/print calls whose arguments mention a security-sensitive
 /// variable name (password, token, secret, apiKey, credential, ssn,
@@ -9,11 +9,13 @@ use super::{Finding, Severity};
 /// even when the app's own security controls are otherwise solid.
 pub fn check(file: &str, content: &str) -> Vec<Finding> {
     let log_call = Regex::new(
-        r"(?i)\b(log(ger)?\.(info|debug|warn|error|trace)|System\.(out|err)\.print(ln)?)\s*\("
-    ).unwrap();
+        r"(?i)\b(log(ger)?\.(info|debug|warn|error|trace)|System\.(out|err)\.print(ln)?)\s*\(",
+    )
+    .unwrap();
     let sensitive_name = Regex::new(
-        r"(?i)\b(password|passwd|token|secret|api[_-]?key|credential|ssn|credit[_-]?card|cvv)\b"
-    ).unwrap();
+        r"(?i)\b(password|passwd|token|secret|api[_-]?key|credential|ssn|credit[_-]?card|cvv)\b",
+    )
+    .unwrap();
 
     let mut findings = Vec::new();
 
@@ -39,7 +41,8 @@ mod tests {
 
     #[test]
     fn flags_password_in_log() {
-        let code = r#"log.info("Login attempt for user " + username + " with password " + password);"#;
+        let code =
+            r#"log.info("Login attempt for user " + username + " with password " + password);"#;
         let findings = check("Test.java", code);
         assert_eq!(findings.len(), 1);
         assert_eq!(findings[0].severity, Severity::Medium);

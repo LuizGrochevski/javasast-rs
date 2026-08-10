@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags File/Paths construction where the path looks like it's built from
 /// concatenated/untrusted input (contains a '+'). Heuristic and line-based:

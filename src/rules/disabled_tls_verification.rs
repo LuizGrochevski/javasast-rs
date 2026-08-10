@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags two classic patterns that disable TLS certificate validation
 /// entirely (OWASP A02/A05 — cryptographic/transport-layer failure):
@@ -22,12 +22,12 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
     let mut findings = Vec::new();
 
     let hostname_verifier_iface = Regex::new(r"\bHostnameVerifier\b").unwrap();
-    let verify_returns_true = Regex::new(
-        r"(?s)\bboolean\s+verify\s*\([^)]*\)\s*\{\s*return\s+true\s*;\s*\}"
-    ).unwrap();
+    let verify_returns_true =
+        Regex::new(r"(?s)\bboolean\s+verify\s*\([^)]*\)\s*\{\s*return\s+true\s*;\s*\}").unwrap();
 
     if hostname_verifier_iface.is_match(content) && verify_returns_true.is_match(content) {
-        let line_idx = content.lines()
+        let line_idx = content
+            .lines()
             .position(|l| l.contains("verify") && l.contains("boolean"))
             .or_else(|| content.lines().position(|l| l.contains("HostnameVerifier")))
             .unwrap_or(0);
@@ -43,9 +43,9 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
     }
 
     let trust_manager_iface = Regex::new(r"\bX509TrustManager\b").unwrap();
-    let check_trusted_method = Regex::new(
-        r"(?s)(checkClientTrusted|checkServerTrusted)\s*\([^)]*\)[^{]*\{([^}]*)\}"
-    ).unwrap();
+    let check_trusted_method =
+        Regex::new(r"(?s)(checkClientTrusted|checkServerTrusted)\s*\([^)]*\)[^{]*\{([^}]*)\}")
+            .unwrap();
 
     if trust_manager_iface.is_match(content) {
         let mut any_real_check = false;
@@ -57,7 +57,8 @@ pub fn check(file: &str, content: &str) -> Vec<Finding> {
         }
 
         if !any_real_check {
-            let line_idx = content.lines()
+            let line_idx = content
+                .lines()
                 .position(|l| l.contains("checkClientTrusted") || l.contains("checkServerTrusted"))
                 .or_else(|| content.lines().position(|l| l.contains("X509TrustManager")))
                 .unwrap_or(0);

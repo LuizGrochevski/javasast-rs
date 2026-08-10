@@ -1,6 +1,6 @@
-use colored::*;
-use anyhow::Result;
 use crate::rules::{Finding, Severity};
+use anyhow::Result;
+use colored::*;
 
 pub fn print_terminal(findings: &[Finding]) {
     if findings.is_empty() {
@@ -45,9 +45,12 @@ pub fn to_markdown(findings: &[Finding], scanned_path: &str) -> String {
     md.push_str(&format!("**Scanned path:** `{}`\n\n", scanned_path));
     md.push_str(&format!("**Total findings:** {}\n\n", findings.len()));
 
-    let count_of = |sev: &str| findings.iter()
-        .filter(|f| severity_label(&f.severity) == sev)
-        .count();
+    let count_of = |sev: &str| {
+        findings
+            .iter()
+            .filter(|f| severity_label(&f.severity) == sev)
+            .count()
+    };
 
     md.push_str("| Severity | Count |\n|---|---|\n");
     for sev in ["HIGH", "MEDIUM", "LOW"] {
@@ -56,7 +59,8 @@ pub fn to_markdown(findings: &[Finding], scanned_path: &str) -> String {
     md.push('\n');
 
     for sev in ["HIGH", "MEDIUM", "LOW"] {
-        let group: Vec<&Finding> = findings.iter()
+        let group: Vec<&Finding> = findings
+            .iter()
             .filter(|f| severity_label(&f.severity) == sev)
             .collect();
 
@@ -96,26 +100,32 @@ pub fn to_sarif(findings: &[Finding]) -> Result<String> {
     // Collect the unique set of rule IDs seen, so the SARIF "rules"
     // catalog only lists rules that actually produced a finding.
     let rule_ids: BTreeSet<&str> = findings.iter().map(|f| f.rule.as_str()).collect();
-    let rules: Vec<_> = rule_ids.iter().map(|id| {
-        json!({
-            "id": id,
-            "shortDescription": { "text": id.replace('_', " ") }
+    let rules: Vec<_> = rule_ids
+        .iter()
+        .map(|id| {
+            json!({
+                "id": id,
+                "shortDescription": { "text": id.replace('_', " ") }
+            })
         })
-    }).collect();
+        .collect();
 
-    let results: Vec<_> = findings.iter().map(|f| {
-        json!({
-            "ruleId": f.rule,
-            "level": level_for(&f.severity),
-            "message": { "text": f.message },
-            "locations": [{
-                "physicalLocation": {
-                    "artifactLocation": { "uri": f.file },
-                    "region": { "startLine": f.line }
-                }
-            }]
+    let results: Vec<_> = findings
+        .iter()
+        .map(|f| {
+            json!({
+                "ruleId": f.rule,
+                "level": level_for(&f.severity),
+                "message": { "text": f.message },
+                "locations": [{
+                    "physicalLocation": {
+                        "artifactLocation": { "uri": f.file },
+                        "region": { "startLine": f.line }
+                    }
+                }]
+            })
         })
-    }).collect();
+        .collect();
 
     let sarif = json!({
         "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",

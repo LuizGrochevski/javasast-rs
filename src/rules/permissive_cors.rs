@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags explicit wildcard CORS configuration: @CrossOrigin(origins = "*"),
 /// Spring's .allowedOrigins("*"), or a raw

@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags HTTP requests whose target URL looks like it's built from
 /// untrusted input: `new URL(...)` via string concatenation (High —

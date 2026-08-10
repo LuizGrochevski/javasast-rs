@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags string-literal assignments to common secret-shaped variable names
 /// (password, secret, apiKey, token) and a couple of well-known key formats
@@ -7,8 +7,9 @@ use super::{Finding, Severity};
 /// manual review, not a guaranteed leak.
 pub fn check(file: &str, content: &str) -> Vec<Finding> {
     let assign_pattern = Regex::new(
-        r#"(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?key|token)\s*=\s*"[^"]{4,}""#
-    ).unwrap();
+        r#"(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?key|token)\s*=\s*"[^"]{4,}""#,
+    )
+    .unwrap();
     let aws_key = Regex::new(r"AKIA[0-9A-Z]{16}").unwrap();
 
     let mut findings = Vec::new();

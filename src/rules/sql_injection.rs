@@ -1,5 +1,5 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags lines that call Statement.execute*/createQuery with a string built
 /// via concatenation (+) instead of a parameterized query. This is a

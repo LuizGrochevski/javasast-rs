@@ -1,10 +1,11 @@
-use regex::Regex;
 use super::{Finding, Severity};
+use regex::Regex;
 
 /// Flags use of broken/weak crypto primitives: MD5, SHA-1 for security
 /// purposes, DES, and ECB cipher mode.
 pub fn check(file: &str, content: &str) -> Vec<Finding> {
-    let weak_algo = Regex::new(r#"(?i)MessageDigest\.getInstance\s*\(\s*"(MD5|SHA-1|SHA1)""#).unwrap();
+    let weak_algo =
+        Regex::new(r#"(?i)MessageDigest\.getInstance\s*\(\s*"(MD5|SHA-1|SHA1)""#).unwrap();
     let des = Regex::new(r#"(?i)Cipher\.getInstance\s*\(\s*"DES"#).unwrap();
     let ecb = Regex::new(r#"(?i)/ECB/"#).unwrap();
 
