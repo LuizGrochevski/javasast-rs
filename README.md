@@ -1,87 +1,103 @@
 # javasast-rs 🛡️🦀
 
+**English** | [Português (BR)](README.pt-BR.md)
+
 ![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Android%20(Termux)-green?style=for-the-badge)
 ![OWASP](https://img.shields.io/badge/OWASP-Top%2010-red?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-35%20passing-brightgreen?style=for-the-badge)
-![License](https://img.shields.io/badge/License-Educational-orange?style=for-the-badge)
+[![CI](https://github.com/LuizGrochevski/javasast-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/LuizGrochevski/javasast-rs/actions/workflows/ci.yml)
+![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 
-javasast-rs é uma ferramenta mínima de **análise estática (SAST)** para código-fonte Java, escrita em **Rust**. Varre arquivos `.java` em busca de padrões inseguros conhecidos, sem precisar de parser AST completo — rápida, paralelizada, simples de rodar em qualquer pipeline, e pensada pra fechar o ciclo "construir → atacar → analisar código" junto com o **[apisec-rs](https://github.com/LuizGrochevski/apisec-rs)**.
+javasast-rs is a minimal **static application security testing (SAST)** tool for Java source code, written in **Rust**. It scans `.java` files for known insecure patterns without needing a full AST parser — fast, parallel, easy to run in any pipeline, and designed to close the "build → attack → analyze the code" loop together with **[apisec-rs](https://github.com/LuizGrochevski/apisec-rs)**.
 
-Faz parte da mesma família de projetos de segurança que o **[Sentinel-RS](https://github.com/LuizGrochevski/Sentinel-RS)**, **Subleak-RS**, **TrapRS** e **apisec-rs**. Os exemplos de saída abaixo rodam contra o **[insecure-java-lab](https://github.com/LuizGrochevski/insecure-java-lab)**, um repositório próprio de código Java deliberadamente vulnerável usado como alvo de teste.
-
----
-
-## 🚀 Funcionalidades
-
-- 📁 Varredura recursiva de diretórios ou de um único arquivo `.java`, **paralelizada com `rayon`**
-- 🧠 **12 regras de detecção** baseadas em regex/análise textual (linha a linha e, quando necessário, arquivo inteiro)
-- 🙈 Suporte a **.gitignore** nativo (via a mesma engine de travessia do ripgrep) — build output, `node_modules` etc são ignorados automaticamente
-- 🎯 Exclusões manuais via `--exclude <substring>` (repetível)
-- 🔇 **Supressão inline** por linha (`// javasast-ignore`), pra silenciar um falso positivo pontual sem desligar a regra inteira
-- 🚦 **`--fail-on <low|medium|high>`** — exit code não-zero pra travar pipelines de CI quando achados daquela severidade (ou pior) aparecem
-- 📊 Exportação de relatórios em **JSON, Markdown e SARIF 2.1.0** (compatível com GitHub Code Scanning, Semgrep, CodeQL), além do terminal colorido
-- 📌 **Modo baseline** — grava os achados atuais como "conhecidos" e só alerta sobre novos findings dali pra frente, essencial pra adotar em código legado sem gerar ruído
-- 🧪 **35 testes automatizados** cobrindo caso positivo e negativo de cada regra
-- 🔌 **[Plugin Maven](https://github.com/LuizGrochevski/javasast-maven-plugin)** e **[Plugin Gradle](https://github.com/LuizGrochevski/javasast-gradle-plugin)** — rodam o scan como parte do build e falham se acharem algo grave
+It belongs to the same family of security projects as **[Sentinel-RS](https://github.com/LuizGrochevski/Sentinel-RS)**, **Subleak-RS**, **TrapRS** and **apisec-rs**. The output examples below run against **[insecure-java-lab](https://github.com/LuizGrochevski/insecure-java-lab)**, my own repository of deliberately vulnerable Java code used as a test target.
 
 ---
 
-## 🔍 Regras de detecção
+## ⚡ Quick start
 
-| Regra | OWASP | O que detecta |
+```bash
+cargo install --git https://github.com/LuizGrochevski/javasast-rs
+javasast-rs --path ./src/main/java
+```
+
+---
+
+## 🚀 Features
+
+- 📁 Recursive scan of a directory or a single `.java` file, **parallelized with `rayon`**
+- 🧠 **12 detection rules** based on regex/text analysis (line by line and, when needed, the whole file)
+- 🙈 Native **.gitignore** support (via the same traversal engine as ripgrep) — build output, `node_modules` etc. are skipped automatically
+- 🎯 Manual exclusions with `--exclude <substring>` (repeatable)
+- 🔇 **Inline suppression** per line (`// javasast-ignore`), to silence a one-off false positive without disabling the whole rule
+- 🚦 **`--fail-on <low|medium|high>`** — non-zero exit code to block CI pipelines when findings of that severity (or worse) show up
+- 📊 Report export in **JSON, Markdown and SARIF 2.1.0** (compatible with GitHub Code Scanning, Semgrep, CodeQL), plus colored terminal output
+- 📌 **Baseline mode** — records the current findings as "known" and only alerts on new findings from then on, essential for adopting it on legacy code without noise
+- 🧪 **35 automated tests** covering a positive and a negative case for each rule
+- 🔌 **[Maven plugin](https://github.com/LuizGrochevski/javasast-maven-plugin)** and **[Gradle plugin](https://github.com/LuizGrochevski/javasast-gradle-plugin)** — run the scan as part of the build and fail it on serious findings
+
+---
+
+## 🔍 Detection rules
+
+| Rule | OWASP | What it detects |
 |---|---|---|
-| `sql_injection` | A03 | Query montada por concatenação de string em `Statement`/`executeQuery` em vez de `PreparedStatement` |
-| `hardcoded_secret` | A07 | Senhas, API keys, tokens e chaves AWS hardcoded no código |
-| `insecure_deserialization` | A08 | Uso de `ObjectInputStream`/`readObject`/`XMLDecoder` com dado potencialmente não confiável |
-| `weak_crypto` | A02 | Hash fraco (MD5/SHA-1), cifra DES, modo ECB |
-| `path_traversal` | A01 | `File`/`Paths.get` construído por concatenação — risco de `../` |
-| `xxe` | A05 | Factory de parser XML sem hardening visível contra XML External Entity |
-| `permissive_cors` | A05 | `@CrossOrigin`/`allowedOrigins` com wildcard `*` |
-| `command_injection` | A03 | `Runtime.exec`/`ProcessBuilder` com comando concatenado ou vindo de variável não checada |
-| `insecure_random` | A02 | `java.util.Random` usado perto de nomes como token/senha/session — deveria ser `SecureRandom` |
-| `disabled_tls_verification` | A05 | `HostnameVerifier`/`TrustManager` que aceita qualquer certificado |
-| `sensitive_data_logging` | A09 | Log/print contendo senha, token, secret etc |
-| `ssrf` | A10 | URL/RestTemplate montado com input concatenado ou vindo de variável não validada |
+| `sql_injection` | A03 | Query built by string concatenation in `Statement`/`executeQuery` instead of `PreparedStatement` |
+| `hardcoded_secret` | A07 | Passwords, API keys, tokens and AWS keys hardcoded in the code |
+| `insecure_deserialization` | A08 | Use of `ObjectInputStream`/`readObject`/`XMLDecoder` with potentially untrusted data |
+| `weak_crypto` | A02 | Weak hash (MD5/SHA-1), DES cipher, ECB mode |
+| `path_traversal` | A01 | `File`/`Paths.get` built by concatenation — `../` risk |
+| `xxe` | A05 | XML parser factory with no visible hardening against XML External Entities |
+| `permissive_cors` | A05 | `@CrossOrigin`/`allowedOrigins` with a `*` wildcard |
+| `command_injection` | A03 | `Runtime.exec`/`ProcessBuilder` with a concatenated command or one coming from an unchecked variable |
+| `insecure_random` | A02 | `java.util.Random` used near names like token/password/session — should be `SecureRandom` |
+| `disabled_tls_verification` | A05 | `HostnameVerifier`/`TrustManager` that accepts any certificate |
+| `sensitive_data_logging` | A09 | Log/print containing a password, token, secret etc. |
+| `ssrf` | A10 | URL/RestTemplate built from concatenated input or from an unvalidated variable |
 
-Todas as regras são heurísticas baseadas em texto/regex — pensadas pra apontar candidatos de alta confiança pra revisão manual, não pra ser um substituto de uma ferramenta SAST completa com parsing de AST e data-flow analysis.
-
----
-
-## 🧠 Arquitetura
-
-```
-Diretório ou arquivo .java
-   ↓
-Scanner (travessia .gitignore-aware via crate `ignore`, + --exclude, paralelizado via rayon)
-   ↓
-12 Regras (regex/análise textual, linha a linha ou arquivo inteiro)
-   ↓
-Supressão inline (// javasast-ignore) + comparação com baseline (--baseline)
-   ↓
-Relatório (terminal colorido, JSON, Markdown, SARIF) + exit code (--fail-on)
-```
+All rules are text/regex-based heuristics — meant to point out high-confidence candidates for manual review, not to replace a full SAST tool with AST parsing and data-flow analysis.
 
 ---
 
-## 🛠️ Tecnologias
+## 🧠 Architecture
 
-| Tecnologia | Uso |
+```
+Directory or .java file
+   ↓
+Scanner (.gitignore-aware traversal via the `ignore` crate, + --exclude, parallelized via rayon)
+   ↓
+12 Rules (regex/text analysis, line by line or whole file)
+   ↓
+Inline suppression (// javasast-ignore) + baseline comparison (--baseline)
+   ↓
+Report (colored terminal, JSON, Markdown, SARIF) + exit code (--fail-on)
+```
+
+---
+
+## 🛠️ Tech stack
+
+| Technology | Purpose |
 |---|---|
-| Rust | Linguagem principal |
+| Rust | Main language |
 | Clap | CLI arguments |
-| Regex | Detecção de padrões |
-| ignore | Travessia de diretórios .gitignore-aware (mesma engine do ripgrep) |
-| Rayon | Paralelização do scan entre arquivos |
-| Serde / serde_json | Serialização JSON e SARIF |
-| Colored | Output colorido no terminal |
-| Anyhow | Tratamento de erros |
+| Regex | Pattern detection |
+| ignore | .gitignore-aware directory traversal (same engine as ripgrep) |
+| Rayon | Parallel scanning across files |
+| Serde / serde_json | JSON and SARIF serialization |
+| Colored | Colored terminal output |
+| Anyhow | Error handling |
 
 ---
 
-## 📦 Instalação
+## 📦 Installation
 
-### Linux
+### With cargo
+```bash
+cargo install --git https://github.com/LuizGrochevski/javasast-rs
+```
+
+### From source (Linux)
 ```bash
 git clone https://github.com/LuizGrochevski/javasast-rs.git
 cd javasast-rs
@@ -99,49 +115,49 @@ cargo build --release
 
 ---
 
-## 📄 Exemplos de uso
+## 📄 Usage examples
 
-**Scan básico de um diretório**
+**Basic scan of a directory**
 ```bash
 ./javasast-rs --path ./src/main/java
 ```
 
-**Excluindo uma pasta extra além do .gitignore**
+**Excluding an extra folder besides .gitignore**
 ```bash
 ./javasast-rs --path ./src --exclude generated --exclude test-fixtures
 ```
 
-**Exportando relatório em Markdown, JSON ou SARIF**
+**Exporting a report as Markdown, JSON or SARIF**
 ```bash
 ./javasast-rs --path ./src/main/java --output markdown --out-file report.md
 ./javasast-rs --path ./src/main/java --output json --out-file report.json
 ./javasast-rs --path ./src/main/java --output sarif --out-file report.sarif
 ```
 
-**Uso em CI — falha o build se houver achado HIGH**
+**CI usage — fail the build on any HIGH finding**
 ```bash
 ./javasast-rs --path ./src/main/java --fail-on high
 ```
 
-**Suprimindo um falso positivo específico**
+**Suppressing a specific false positive**
 ```java
 private String debugToken = "test-token-12345"; // javasast-ignore
 ```
 
-**Adotando em código legado sem gerar ruído (modo baseline)**
+**Adopting it on legacy code without noise (baseline mode)**
 ```bash
-# Roda uma vez, marca tudo que já existe como "conhecido"
+# Run once, mark everything that already exists as "known"
 ./javasast-rs --path ./src/main/java --save-baseline baseline.txt
 
-# Daqui pra frente, só mostra o que é NOVO
+# From now on, only show what is NEW
 ./javasast-rs --path ./src/main/java --baseline baseline.txt
 ```
 
-**Como plugin Maven** — veja o [javasast-maven-plugin](https://github.com/LuizGrochevski/javasast-maven-plugin) pra rodar o scan como parte do `mvn verify`.
+**As a Maven plugin** — see [javasast-maven-plugin](https://github.com/LuizGrochevski/javasast-maven-plugin) to run the scan as part of `mvn verify`.
 
 ---
 
-## 📊 Exemplo de saída
+## 📊 Sample output
 
 ```
 Scanning 3 Java file(s)...
@@ -159,30 +175,31 @@ Scanning 3 Java file(s)...
 
 ## 🛣️ Roadmap
 
-**v1 (concluído)**
-- [x] Scanner recursivo de arquivos `.java`
-- [x] 12 regras: SQL injection, hardcoded secrets, insecure deserialization, weak crypto, path traversal, XXE, permissive CORS, command injection, insecure random, disabled TLS verification, sensitive data logging, SSRF
-- [x] Exportação de relatório em JSON, Markdown e SARIF 2.1.0
-- [x] Travessia .gitignore-aware + `--exclude`
-- [x] Supressão inline (`// javasast-ignore`)
-- [x] `--fail-on` para exit code em CI
-- [x] 35 testes automatizados
-- [x] Modo baseline (`--save-baseline`/`--baseline`)
-- [x] Paralelização do scan com `rayon`
-- [x] [Plugin Maven](https://github.com/LuizGrochevski/javasast-maven-plugin)
-- [x] [Plugin Gradle](https://github.com/LuizGrochevski/javasast-gradle-plugin)
-
-**Próximos passos**
+**v1 (done)**
+- [x] Recursive scanner for `.java` files
+- [x] 12 rules: SQL injection, hardcoded secrets, insecure deserialization, weak crypto, path traversal, XXE, permissive CORS, command injection, insecure random, disabled TLS verification, sensitive data logging, SSRF
+- [x] Report export in JSON, Markdown and SARIF 2.1.0
+- [x] .gitignore-aware traversal + `--exclude`
+- [x] Inline suppression (`// javasast-ignore`)
+- [x] `--fail-on` for CI exit codes
+- [x] 35 automated tests
+- [x] Baseline mode (`--save-baseline`/`--baseline`)
+- [x] Parallel scanning with `rayon`
+- [x] [Maven plugin](https://github.com/LuizGrochevski/javasast-maven-plugin)
+- [x] [Gradle plugin](https://github.com/LuizGrochevski/javasast-gradle-plugin)
 
 ---
 
-## 👨‍💻 Autor
+## 👨‍💻 Author
 
 **Luiz Felipe Grochevski** — [LinkedIn](https://www.linkedin.com/in/luiz-felipe-grochevski) | [GitHub](https://github.com/LuizGrochevski)
 
 ---
 
-## ⚠️ Aviso
+## ⚠️ Disclaimer
 
-Este projeto é destinado exclusivamente para fins educacionais e de auditoria de código próprio ou autorizado. As regras são heurísticas baseadas em texto — sempre revise manualmente os achados antes de tratá-los como confirmados, especialmente os classificados como de menor severidade.
+This project is intended solely for educational purposes and for auditing your own or authorized code. The rules are text-based heuristics — always review findings manually before treating them as confirmed, especially lower-severity ones.
 
+## License
+
+[MIT](LICENSE)
