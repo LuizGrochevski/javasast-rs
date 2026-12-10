@@ -57,7 +57,23 @@ fn severity_from_str(s: &str) -> Severity {
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    let files = scanner::collect_java_files(&cli.path, &cli.exclude)?;
+    // Configuration problems (missing path, nothing to scan) exit with 2,
+    // distinct from --fail-on's 1, so CI never mistakes a broken setup for
+    // a clean scan — or for a real finding.
+    let files = match scanner::collect_java_files(&cli.path, &cli.exclude) {
+        Ok(files) => files,
+        Err(e) => {
+            eprintln!("error: {:#}", e);
+            std::process::exit(2);
+        }
+    };
+    if files.is_empty() {
+        eprintln!(
+            "error: no .java files found under {} — check --path and --exclude",
+            cli.path
+        );
+        std::process::exit(2);
+    }
     println!("Scanning {} Java file(s)...", files.len());
 
     // Each file is read and scanned independently, so this parallelizes
@@ -67,10 +83,20 @@ fn main() -> Result<()> {
     // parallel completion order isn't deterministic run-to-run.
     let mut all_findings: Vec<Finding> = files
         .par_iter()
-        .filter_map(|file| {
-            std::fs::read_to_string(file)
-                .ok()
-                .map(|content| (file, content))
+        .filter_map(|file| match scanner::read_source(file) {
+            Ok(src) => {
+                if src.latin1_fallback {
+                    eprintln!(
+                        "warning: {} is not valid UTF-8, decoded as ISO-8859-1",
+                        file.display()
+                    );
+                }
+                Some((file, src.content))
+            }
+            Err(e) => {
+                eprintln!("warning: skipping {:#}", e);
+                None
+            }
         })
         .flat_map(|(file, content)| rules::run_all(file, &content))
         .collect();

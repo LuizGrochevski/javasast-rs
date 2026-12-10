@@ -30,7 +30,8 @@ javasast-rs --path ./src/main/java
 - 🙈 Native **.gitignore** support (via the same traversal engine as ripgrep) — build output, `node_modules` etc. are skipped automatically
 - 🎯 Manual exclusions with `--exclude <substring>` (repeatable)
 - 🔇 **Inline suppression** per line (`// javasast-ignore`), to silence a one-off false positive without disabling the whole rule
-- 🚦 **`--fail-on <low|medium|high>`** — non-zero exit code to block CI pipelines when findings of that severity (or worse) show up
+- 🚦 **`--fail-on <low|medium|high>`** — non-zero exit code to block CI pipelines when findings of that severity (or worse) show up. Exit codes: `0` clean, `1` findings at/above the threshold, `2` configuration error (path not found or no `.java` files) — so a typo in a workflow fails the build instead of passing silently
+- 🔤 **Legacy encodings** — files that aren't valid UTF-8 are decoded as ISO-8859-1 (common in older Brazilian Java codebases) instead of being skipped, with a warning on stderr
 - 📊 Report export in **JSON, Markdown and SARIF 2.1.0** (compatible with GitHub Code Scanning, Semgrep, CodeQL), plus colored terminal output
 - 📌 **Baseline mode** — records the current findings as "known" and only alerts on new findings from then on, essential for adopting it on legacy code without noise
 - 🧪 **35 automated tests** covering a positive and a negative case for each rule
